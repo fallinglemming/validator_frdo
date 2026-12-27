@@ -1,0 +1,20 @@
+{
+  "code": "PO_2026",
+  "level": "ПО",
+  "name": "Профессиональное обучение (профессии рабочих)",
+  "version": "2026.1",
+  "columns": [
+    {"name": "Фамилия", "required": true, "type": "string", "max_len": 100},
+    {"name": "Имя", "required": true, "type": "string", "max_len": 100},
+    {"name": "Отчество", "required": false, "type": "string", "max_len": 100},
+    {"name": "СНИЛС", "required": false, "type": "snils"},
+    {"name": "Пол", "required": true, "type": "enum", "values": ["М", "Ж"]},
+    {"name": "Дата рождения", "required": true, "type": "date"},
+    {"name": "Гражданство (ОКСМ)", "required": true, "type": "ref", "ref": "citizenship"},
+    {"name": "Профессия", "required": true, "type": "string", "max_len": 500},
+    {"name": "Номер бланка", "required": true, "type": "string", "max_len": 20},
+    {"name": "Регистрационный номер", "required": true, "type": "string", "max_len": 50},
+    {"name": "Дата выдачи", "required": true, "type": "date"},
+    {"name": "Тип документа", "required": true, "type": "ref", "ref": "document_type"}
+  ]
+}
