@@ -144,12 +144,12 @@ def _check_snils_checksum(snils: str) -> bool:
         chk = 0
     return chk == int(digits[9:11])
 
-
 def check_l2_cells(rows: List[Dict[str, Any]], template: Dict[str, Any]) -> List[Dict[str, Any]]:
     out: List[Dict[str, Any]] = []
     col_specs = {c["name"]: c for c in template["columns"]}
 
     for idx, row in enumerate(rows, start=2):
+        # S05 — пустая строка внутри таблицы (хвост уже обрезан в validator.py)
         if not any(str(v).strip() for v in row.values()):
             out.append(issue("L1", "S05", SEVERITY_WARN,
                              "Пустая строка внутри таблицы.", row_number=idx))
@@ -161,6 +161,7 @@ def check_l2_cells(rows: List[Dict[str, Any]], template: Dict[str, Any]) -> List
             required = spec.get("required", False)
             ctype = spec.get("type", "string")
 
+            # V01 — обязательность
             if required and not value:
                 out.append(issue("L2", "V01", SEVERITY_ERROR,
                                  f"Обязательное поле '{col_name}' не заполнено.",
@@ -169,10 +170,19 @@ def check_l2_cells(rows: List[Dict[str, Any]], template: Dict[str, Any]) -> List
             if not value:
                 continue
 
-            if raw != raw.strip() or "  " in raw:
+            # V02 — лишние/неразрывные пробелы
+            if raw != raw.strip() or "  " in raw or "\u00a0" in raw:
                 out.append(issue("L2", "V02", SEVERITY_WARN,
-                                 f"Лишние пробелы в '{col_name}'.",
+                                 f"Лишние/неразрывные пробелы в '{col_name}'.",
                                  row_number=idx, column_name=col_name, raw_value=raw))
+
+            # S07 — формула вместо значения (Excel не пересчитал)
+            if value.startswith("="):
+                out.append(issue("L2", "S07", SEVERITY_WARN,
+                                 f"Формула '{value}' вместо значения в '{col_name}'. "
+                                 f"Откройте файл в Excel и сохраните, чтобы пересчитать.",
+                                 row_number=idx, column_name=col_name, raw_value=value))
+                continue
 
             if ctype == "date":
                 if _DATE_RE.match(value):
@@ -189,6 +199,7 @@ def check_l2_cells(rows: List[Dict[str, Any]], template: Dict[str, Any]) -> List
                         out.append(issue("L2", "V03", SEVERITY_ERROR,
                                          f"Некорректная дата '{value}' в '{col_name}'.",
                                          row_number=idx, column_name=col_name, raw_value=value))
+                    # ISO-формат принимаем молча — без warning
                 else:
                     out.append(issue("L2", "V03", SEVERITY_ERROR,
                                      f"Дата '{value}' не в формате ДД.ММ.ГГГГ и не ISO.",

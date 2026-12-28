@@ -152,6 +152,10 @@ class MainWindow(QMainWindow):
         self.btn_export_html.clicked.connect(lambda: self._export("html"))
         bottom.addWidget(self.btn_export_html)
 
+        self.btn_templates = QPushButton("Шаблоны и справочники…")
+        self.btn_templates.clicked.connect(self._open_templates_dialog)
+        bottom.addWidget(self.btn_templates)
+
         bottom.addStretch()
 
         self.lbl_reports_dir = QLabel(f"Протоколы: {REPORTS_DIR}")
@@ -161,12 +165,7 @@ class MainWindow(QMainWindow):
         root.addLayout(bottom)
 
     def _load_templates(self):
-        registry = TemplateRegistry()
-        self.cmb_template.addItem("Определить автоматически", None)
-        for t in registry.list_templates():
-            self.cmb_template.addItem(
-                f"{t['name']} — {t['code']} ({t['version']})", t["code"]
-            )
+        self._reload_templates()
 
     # ------------------------------------------------------------------ actions
     def _choose_file(self):
@@ -320,3 +319,23 @@ class MainWindow(QMainWindow):
             self, "Протокол сохранён",
             f"Файл протокола сохранён:\n{path}\n\nКаталог: {REPORTS_DIR}"
         )
+
+    def _open_templates_dialog(self):
+        from ui.page_templates import TemplatesDialog
+        dlg = TemplatesDialog(self)
+        dlg.exec()
+        self._reload_templates()
+
+    def _reload_templates(self):
+        """Перечитать QComboBox шаблонов после обновления."""
+        current = self.cmb_template.currentData()
+        self.cmb_template.clear()
+        registry = TemplateRegistry()
+        self.cmb_template.addItem("Определить автоматически", None)
+        for t in registry.list_templates():
+            self.cmb_template.addItem(
+                f"{t['name']} — {t['code']} ({t['version']})", t["code"]
+            )
+        idx = self.cmb_template.findData(current)
+        if idx >= 0:
+            self.cmb_template.setCurrentIndex(idx)

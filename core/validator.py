@@ -1,5 +1,5 @@
 """
-Конвейер проверок L0–L6.
+Конвейер проверок L0–L5.
 """
 from pathlib import Path
 from typing import Dict, Any, List, Tuple
@@ -35,13 +35,24 @@ class ValidationResult:
         return [i for i in self.issues if i["severity"] == "info"]
 
 
+def _trim_trailing_empty_rows(rows: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
+    """Убрать пустые строки в конце таблицы (хвост Excel)."""
+    end = len(rows)
+    while end > 0 and not any(str(v).strip() for v in rows[end - 1].values()):
+        end -= 1
+    return rows[:end]
+
+
 def validate_package(file_path: Path, forced_template_code: str | None = None
                      ) -> Tuple[ValidationResult, List[Dict[str, Any]], Dict[str, Any]]:
     registry = TemplateRegistry()
     read_res = read_package(file_path)
     meta = read_res.meta
     meta["headers"] = read_res.headers
-    meta["row_count"] = len(read_res.rows)
+
+    rows = _trim_trailing_empty_rows(read_res.rows)
+    meta["row_count"] = len(rows)
+    meta["trimmed_rows"] = len(read_res.rows) - len(rows)
     meta["file_name"] = file_path.name
 
     issues: List[Dict[str, Any]] = []
@@ -49,7 +60,7 @@ def validate_package(file_path: Path, forced_template_code: str | None = None
     # L0
     issues.extend(check_l0_file(file_path.name, meta))
     if any(i["level"] == "L0" and i["severity"] == SEVERITY_ERROR for i in issues):
-        return ValidationResult("ERROR", None, None, issues), read_res.rows, meta
+        return ValidationResult("ERROR", None, None, issues), rows, meta
 
     # Определение шаблона
     if forced_template_code:
@@ -63,7 +74,7 @@ def validate_package(file_path: Path, forced_template_code: str | None = None
             "message": "Шаблон не опознан. Укажите шаблон вручную.",
             "row_number": None, "column_name": None, "raw_value": None,
         })
-        return ValidationResult("ERROR", None, None, issues), read_res.rows, meta
+        return ValidationResult("ERROR", None, None, issues), rows, meta
 
     meta["template_code"] = template["code"]
     meta["template_name"] = template["name"]
@@ -74,28 +85,24 @@ def validate_package(file_path: Path, forced_template_code: str | None = None
     if any(i["level"] == "L1" and i["code"] == "S02" for i in issues):
         return (ValidationResult(_calc_status(issues), template["code"],
                                  template["version"], issues),
-                read_res.rows, meta)
+                rows, meta)
 
-    # L2
-    issues.extend(check_l2_cells(read_res.rows, template))
+    # L2 —
+    issues.extend(check_l2_cells(rows, template))
 
     # L3
     refs = load_references()
-    issues.extend(check_l3_references(read_res.rows, template, refs))
+    issues.extend(check_l3_references(rows, template, refs))
 
     # L4
-    issues.extend(check_l4_row_logic(read_res.rows))
+    issues.extend(check_l4_row_logic(rows))
 
     # L5
-    issues.extend(check_l5_package_logic(read_res.rows))
-
-    # L6 в мок-стенде без архива пропускаем (нет БД для сравнения)
-    # В ПЗ L6 — «конфликты с записями в локальной базе». В мок-стенде
-    # локальной БД нет, поэтому L6 не выполняется.
+    issues.extend(check_l5_package_logic(rows))
 
     return (ValidationResult(_calc_status(issues), template["code"],
                              template["version"], issues),
-            read_res.rows, meta)
+            rows, meta)
 
 
 def _calc_status(issues: List[Dict[str, Any]]) -> str:
