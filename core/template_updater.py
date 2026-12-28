@@ -7,15 +7,10 @@ from datetime import datetime
 from pathlib import Path
 from typing import Dict, Any, List, Optional, Tuple
 
-from config import TEMPLATES_DIR, REFERENCES_DIR, DATA_DIR
-
-BACKUPS_DIR = DATA_DIR / "backups"
+from config import TEMPLATES_DIR, REFERENCES_DIR, BACKUPS_DIR
 BACKUPS_DIR.mkdir(parents=True, exist_ok=True)
 
 
-# ---------------------------------------------------------------------------
-# Поиск похожего шаблона
-# ---------------------------------------------------------------------------
 
 def _find_most_similar(new_cols: List[str],
                        registry_templates: List[Dict[str, Any]]) -> Optional[Dict[str, Any]]:
@@ -36,9 +31,7 @@ def _find_most_similar(new_cols: List[str],
     return best if best_score >= 0.3 else None
 
 
-# ---------------------------------------------------------------------------
-# Diff
-# ---------------------------------------------------------------------------
+
 
 def diff_templates(old: Optional[Dict[str, Any]], new: Dict[str, Any],
                    registry_templates: Optional[List[Dict[str, Any]]] = None) -> List[str]:
@@ -50,7 +43,6 @@ def diff_templates(old: Optional[Dict[str, Any]], new: Dict[str, Any],
     lines: List[str] = []
     new_cols_list = [c["name"] for c in new.get("columns", [])]
 
-    # --- случай: новый шаблон ---
     if old is None:
         lines.append(f"НОВЫЙ ШАБЛОН: {new.get('code')} — {new.get('name')}")
         lines.append(f"Уровень: {new.get('level')}")
@@ -172,10 +164,6 @@ def diff_references(old: Optional[List[Any]], new: List[Any]) -> List[str]:
         lines.append("Различий не обнаружено.")
     return lines
 
-
-# ---------------------------------------------------------------------------
-# Применение
-# ---------------------------------------------------------------------------
 
 def _backup(path: Path) -> Path:
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")

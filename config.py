@@ -1,10 +1,24 @@
+import sys
 from pathlib import Path
 
-BASE_DIR = Path(__file__).resolve().parent
-DATA_DIR = BASE_DIR / "data"
+
+if getattr(sys, "frozen", False) and hasattr(sys, "_MEIPASS"):
+    RESOURCES_DIR = Path(sys._MEIPASS)
+else:
+    RESOURCES_DIR = Path(__file__).resolve().parent
+
+
+if getattr(sys, "frozen", False):
+    BASE_DIR = Path(sys.executable).resolve().parent
+else:
+    BASE_DIR = Path(__file__).resolve().parent
+
+DATA_DIR = RESOURCES_DIR / "data"
 TEMPLATES_DIR = DATA_DIR / "templates"
 REFERENCES_DIR = DATA_DIR / "references"
+
 REPORTS_DIR = BASE_DIR / "reports"
+BACKUPS_DIR = BASE_DIR / "data" / "backups"
 
 MAX_FILE_SIZE_MB = 10
 OGRN_MIFI = "1037739366477"
@@ -21,5 +35,5 @@ BRANCHES = {
 
 VALID_EXTENSIONS = {".xls", ".xlsx", ".csv"}
 
-for d in (DATA_DIR, TEMPLATES_DIR, REFERENCES_DIR, REPORTS_DIR):
+for d in (REPORTS_DIR, BACKUPS_DIR):
     d.mkdir(parents=True, exist_ok=True)
